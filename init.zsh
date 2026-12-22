@@ -36,23 +36,23 @@ if [[ -n "$MSYSTEM" ]]; then
     if [[ ! -e $activatefile || $activatefile -ot $command ]]; then
       local mise_activate_script
       mise_activate_script="$($command activate zsh)"
-      mise_activate_script="$(printf '%s\n' "$mise_activate_script" \
-        | sed -E "s@[A-Za-z]:\\\\[^\"']*\\\\mise\\.exe@${command}@g")"
-      print -r -- "$mise_activate_script" >| $activatefile
+      mise_activate_script="$(printf '%s\n' "$mise_activate_script" |
+        sed -E "s@[A-Za-z]:\\\\[^\"']*\\\\mise\\.exe@${command}@g")"
+      print -r -- "$mise_activate_script" >|$activatefile
       zcompile -UR $activatefile
     fi
     source $activatefile
     export MISE_EXE=$command MISE_SHELL=zsh
 
     # hook-env and mise deactivate|shell emit Windows PATH. Convert after each.
-    if (( $+functions[_mise_hook] )); then
+    if (($+functions[_mise_hook])); then
       functions[_mise_hook_raw]=$functions[_mise_hook]
       _mise_hook() {
         _mise_hook_raw "$@"
         __mise_fix_path
       }
     fi
-    if (( $+functions[mise] )); then
+    if (($+functions[mise])); then
       functions[_mise_cmd_raw]=$functions[mise]
       mise() {
         _mise_cmd_raw "$@"
@@ -64,13 +64,13 @@ if [[ -n "$MSYSTEM" ]]; then
     local compfile=$cachedir/functions/_mise
     [[ -d ${compfile:h} ]] || mkdir -p ${compfile:h}
     if [[ ! -e $compfile || $compfile -ot $command ]]; then
-      $command complete --shell zsh >| $compfile
+      $command complete --shell zsh >|$compfile
       print -u2 -PR "* Detected a new version of 'mise'. Regenerated completions."
     fi
     fpath+=(${compfile:h})
   } ${0:h}
 
-elif (( ${+commands[mise]} )); then
+elif ((${+commands[mise]})); then
   () {
     local command=${commands[mise]}
 
@@ -81,7 +81,7 @@ elif (( ${+commands[mise]} )); then
 
     local activatefile=$1/mise-activate.zsh
     if [[ ! -e $activatefile || $activatefile -ot $command ]]; then
-      $command activate zsh >| $activatefile
+      $command activate zsh >|$activatefile
       zcompile -UR $activatefile
     fi
 
@@ -91,7 +91,7 @@ elif (( ${+commands[mise]} )); then
     local compfile=$1/functions/_mise
     [[ -d ${compfile:h} ]] || mkdir -p ${compfile:h}
     if [[ ! -e $compfile || $compfile -ot $command ]]; then
-      $command complete --shell zsh >| $compfile
+      $command complete --shell zsh >|$compfile
       print -u2 -PR "* Detected a new version of 'mise'. Regenerated completions."
     fi
     fpath+=(${compfile:h})
