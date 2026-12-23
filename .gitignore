@@ -1,2 +1,5 @@
 *.zwc
 mise-activate.zsh
+.*.stamp
+.*.tmp.*
+*.zwc.old
