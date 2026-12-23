@@ -28,19 +28,36 @@ if [[ -n "$MSYSTEM" ]]; then
       return
     fi
 
-    local cachedir=$1
+    # Writes the output of a command to a file if the binary changed since the last
+    # run. A failed or empty run keeps the previous file.
+    zmodload -F zsh/stat b:zstat
+    local moddir=$1
+    __zim_mise_generate() {
+      local target=$1
+      shift
+      local stampfile=$moddir/.${target:t}.stamp tmpfile=$moddir/.${target:t}.tmp.$$
+      local stamp="${command:A} $(zstat +mtime ${command:A})"
+      [[ -s $target && -r $stampfile && "$(<$stampfile)" == "$stamp" ]] && return 1
+      if "$@" >|$tmpfile && [[ -s $tmpfile ]]; then
+        command mv -f $tmpfile $target && print -r -- $stamp >|$stampfile
+      else
+        command rm -f $tmpfile
+        return 1
+      fi
+    }
 
     # Cache patched activate (current mise inlines the exe path and has no
     # static export PATH= line; hook-env is what rewrites PATH).
-    local activatefile=$cachedir/mise-activate.zsh
-    if [[ ! -e $activatefile || $activatefile -ot $command ]]; then
-      local mise_activate_script
-      mise_activate_script="$($command activate zsh)"
-      mise_activate_script="$(printf '%s\n' "$mise_activate_script" |
-        sed -E "s@[A-Za-z]:\\\\[^\"']*\\\\mise\\.exe@${command}@g")"
-      print -r -- "$mise_activate_script" >|$activatefile
+    __zim_mise_msys_activate() {
+      setopt LOCAL_OPTIONS PIPE_FAIL
+      $command activate zsh |
+        sed -E "s@[A-Za-z]:\\\\[^\"']*\\\\mise\\.exe@${command}@g"
+    }
+    local activatefile=$moddir/mise-activate.zsh
+    if __zim_mise_generate $activatefile __zim_mise_msys_activate; then
       zcompile -UR $activatefile
     fi
+    unfunction __zim_mise_msys_activate
     source $activatefile
     export MISE_EXE=$command MISE_SHELL=zsh
 
@@ -61,12 +78,12 @@ if [[ -n "$MSYSTEM" ]]; then
     fi
     __mise_fix_path
 
-    local compfile=$cachedir/functions/_mise
+    local compfile=$moddir/functions/_mise
     [[ -d ${compfile:h} ]] || mkdir -p ${compfile:h}
-    if [[ ! -e $compfile || $compfile -ot $command ]]; then
-      $command complete --shell zsh >|$compfile
+    if __zim_mise_generate $compfile $command complete --shell zsh; then
       print -u2 -PR "* Detected a new version of 'mise'. Regenerated completions."
     fi
+    unfunction __zim_mise_generate
     fpath+=(${compfile:h})
   } ${0:h}
 
@@ -79,21 +96,49 @@ elif ((${+commands[mise]})); then
       return
     fi
 
-    local activatefile=$1/mise-activate.zsh
-    if [[ ! -e $activatefile || $activatefile -ot $command ]]; then
-      $command activate zsh >|$activatefile
+    # mise: prefer the global version over one pinned for the current directory
+    local MATCH MBEGIN MEND
+    local -a match mbegin mend
+    if [[ $command =~ '^(.*/installs/[^/]+)/([^/]+)(/.*)$' ]]; then
+      local tooldir=$match[1] version=$match[2] rest=$match[3]
+      # some tools repeat the version number further down the path
+      local from=${${:-$tooldir/$version}:A:t} to=${${:-$tooldir/global}:A:t}
+      local global=$tooldir/global${rest//$from/$to}
+      [[ -x $global ]] && command=$global
+    fi
+
+    # Writes the output of a command to a file if the binary changed since the last
+    # run. A failed or empty run keeps the previous file.
+    zmodload -F zsh/stat b:zstat
+    local moddir=$1
+    __zim_mise_generate() {
+      local target=$1
+      shift
+      local stampfile=$moddir/.${target:t}.stamp tmpfile=$moddir/.${target:t}.tmp.$$
+      local stamp="${command:A} $(zstat +mtime ${command:A})"
+      [[ -s $target && -r $stampfile && "$(<$stampfile)" == "$stamp" ]] && return 1
+      if "$@" >|$tmpfile && [[ -s $tmpfile ]]; then
+        command mv -f $tmpfile $target && print -r -- $stamp >|$stampfile
+      else
+        command rm -f $tmpfile
+        return 1
+      fi
+    }
+
+    local activatefile=$moddir/mise-activate.zsh
+    if __zim_mise_generate $activatefile $command activate zsh; then
       zcompile -UR $activatefile
     fi
 
     source $activatefile
     source <($command hook-env -s zsh)
 
-    local compfile=$1/functions/_mise
+    local compfile=$moddir/functions/_mise
     [[ -d ${compfile:h} ]] || mkdir -p ${compfile:h}
-    if [[ ! -e $compfile || $compfile -ot $command ]]; then
-      $command complete --shell zsh >|$compfile
+    if __zim_mise_generate $compfile $command complete --shell zsh; then
       print -u2 -PR "* Detected a new version of 'mise'. Regenerated completions."
     fi
+    unfunction __zim_mise_generate
     fpath+=(${compfile:h})
   } ${0:h}
 fi
