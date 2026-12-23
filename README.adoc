@@ -4,3 +4,7 @@ https://github.com/zimfw/zimfw[zim module] for https://github.com/jdx/mise[mise]
 
 TIP: Add this module as early as possible to the `.zimrc` file.
   This allows other plugins to detect apps installed by `mise`.
+
+NOTE: The `zim-*` tool modules generate completions and init scripts from your global tool versions.
+  Configure these tools globally (`mise use -g <tool>`).
+  Project-only versions make the modules regenerate their files when you switch projects.
