@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/joke/zim-mise/compare/v1.1.0...v1.1.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* regenerate cached files reliably ([eeac2ea](https://github.com/joke/zim-mise/commit/eeac2eaaf1a89fc10321b7245da78ace43668256))
+* skip dotfiles in the zsh hooks ([e6f0bb6](https://github.com/joke/zim-mise/commit/e6f0bb698d02b99dad9574a7caff60dc5f18c65e))
+
 ## [1.1.0](https://github.com/joke/zim-mise/compare/v1.0.0...v1.1.0) (2026-10-19)
 
 
